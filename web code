@@ -1,0 +1,1091 @@
+import { useState, useEffect, useContext, createContext, useRef } from "react";
+
+// ============================================================
+// DATA LAYER
+// ============================================================
+const DEMO_CLIENTS = [
+  { id: 1, name: "Sarah Chen", company: "Notion Agency", email: "sarah@notionagency.co", revenue: 3200, projects: 2, lastContact: "2 days ago", status: "active", avatar: "SC", color: "#6366f1" },
+  { id: 2, name: "Marcus Webb", company: "FlowStack Labs", email: "m.webb@flowstack.io", revenue: 2800, projects: 1, lastContact: "5 days ago", status: "active", avatar: "MW", color: "#10b981" },
+  { id: 3, name: "Priya Nair", company: "Luminary Ventures", email: "priya@luminary.vc", revenue: 2400, projects: 1, lastContact: "Today", status: "hot", avatar: "PN", color: "#f59e0b" },
+];
+
+const DEMO_OPPORTUNITIES = [
+  { id: 1, title: "AI Automation for SaaS Onboarding", client: "Series B Startup", budget: "$4,200", platform: "Toptal", category: "AI Automation", demand: 3, competition: "Low", match: 97, est: "$4,200", tags: ["AI", "Automation"] },
+  { id: 2, title: "Brand Identity & Design System", client: "FinTech Scale-up", budget: "$6,800", platform: "Direct", category: "Design", demand: 2, competition: "Medium", match: 91, est: "$6,800", tags: ["Design", "Branding"] },
+  { id: 3, title: "No-Code CRM Build (Webflow + Airtable)", client: "Agency Owner", budget: "$2,900", platform: "Upwork", category: "Development", demand: 3, competition: "Low", match: 88, est: "$2,900", tags: ["No-Code", "CRM"] },
+  { id: 4, title: "Ghostwriting — AI Newsletter (12 issues)", client: "Solopreneur", budget: "$3,600", platform: "Direct", category: "Copywriting", demand: 2, competition: "Low", match: 85, est: "$3,600", tags: ["Writing", "AI"] },
+  { id: 5, title: "Loom + AI Video Explainer Series (6 videos)", client: "EdTech Platform", budget: "$5,100", platform: "LinkedIn", category: "Video", demand: 3, competition: "Medium", match: 79, est: "$5,100", tags: ["Video", "EdTech"] },
+];
+
+const DEMO_PROJECTS = [
+  { id: 1, title: "Notion Workspace Overhaul", client: "Sarah Chen", status: "in-progress", dueDate: "Apr 24", budget: 1800, tasks: [
+    { id: 1, text: "Audit current structure", done: true },
+    { id: 2, text: "Map new information architecture", done: true },
+    { id: 3, text: "Build template library", done: false },
+    { id: 4, text: "Client walkthrough & handoff", done: false },
+  ]},
+  { id: 2, title: "FlowStack Landing Page Redesign", client: "Marcus Webb", status: "review", dueDate: "Apr 20", budget: 2800, tasks: [
+    { id: 1, text: "Wireframes approved", done: true },
+    { id: 2, text: "High-fidelity mockups", done: true },
+    { id: 3, text: "Webflow development", done: true },
+    { id: 4, text: "Final QA + launch", done: false },
+  ]},
+  { id: 3, title: "AI Automation Scoping", client: "Priya Nair", status: "todo", dueDate: "Apr 30", budget: 2400, tasks: [
+    { id: 1, text: "Discovery call notes", done: false },
+    { id: 2, text: "Technical requirements doc", done: false },
+    { id: 3, text: "Proposal & pricing", done: false },
+  ]},
+];
+
+const DEMO_PROPOSALS = [
+  { id: 1, title: "AI Automation for SaaS Onboarding", client: "Series B Startup", status: "sent", value: 4200, date: "Apr 15", content: "After reviewing your onboarding funnel, I've identified 3 high-leverage automation points that will cut manual work by ~70%. I'll build a smart trigger system using Make.com + OpenAI that personalizes each user's first 7 days based on their role and use-case. Timeline: 10 business days. Investment: $4,200." },
+  { id: 2, title: "Brand Identity System", client: "FinTech Scale-up", status: "draft", value: 6800, date: "Apr 16", content: "Your brand currently lacks cohesion across touchpoints — I'll fix that with a complete identity system: logo suite, color & typography tokens, component library, and a Figma file your team can actually use. This isn't just pretty — it's a system built for scale." },
+  { id: 3, title: "No-Code CRM Build", client: "Agency Owner", status: "won", value: 2900, date: "Apr 10", content: "I'll build you a custom CRM in Webflow + Airtable that matches exactly how your agency actually works — none of the bloat of Salesforce, all the power of a tailored system. Includes client portal, pipeline tracking, and automated follow-up triggers." },
+];
+
+const TRENDS = [
+  { niche: "AI-Powered Notion Templates", growth: "+420%", avgValue: "$850/template", competition: "Low", hot: true },
+  { niche: "AI Agent Workflows (n8n)", growth: "+340%", avgValue: "$4,200/project", competition: "Low", hot: true },
+  { niche: "Webflow → Framer Migrations", growth: "+180%", avgValue: "$3,100/site", competition: "Medium", hot: false },
+  { niche: "AI Newsletter Ghostwriting", growth: "+210%", avgValue: "$1,800/mo retainer", competition: "Low", hot: true },
+  { niche: "Design System Consulting", growth: "+95%", avgValue: "$7,500/project", competition: "Medium", hot: false },
+  { niche: "SaaS Explainer Videos (AI voiceover)", growth: "+290%", avgValue: "$2,400/video", competition: "Low", hot: true },
+];
+
+const COLLABORATORS = [
+  { id: 1, name: "Jordan Kim", skill: "No-Code Dev", avatar: "JK", color: "#8b5cf6", rate: "$95/hr", availability: "Available now", projects: 12, bio: "Webflow + Airtable wizard. Built 80+ client sites." },
+  { id: 2, name: "Aisha Mensah", skill: "Copywriter", avatar: "AM", color: "#ec4899", rate: "$80/hr", availability: "Next week", projects: 28, bio: "B2B SaaS specialist. Open/click rate obsessive." },
+  { id: 3, name: "Leo Tanaka", skill: "Video Editor", avatar: "LT", color: "#f97316", rate: "$70/hr", availability: "Available now", projects: 45, bio: "Fast turnaround. Motion graphics + AI voiceover." },
+  { id: 4, name: "Nina Patel", skill: "Brand Designer", avatar: "NP", color: "#14b8a6", rate: "$110/hr", availability: "2 weeks", projects: 19, bio: "Strategy-first designer. Figma systems expert." },
+];
+
+// ============================================================
+// CONTEXT
+// ============================================================
+const AppContext = createContext();
+
+function useApp() { return useContext(AppContext); }
+
+function AppProvider({ children }) {
+  const [page, setPage] = useState("dashboard");
+  const [demoMode, setDemoMode] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [toast, setToast] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [proposals, setProposals] = useState([]);
+  const [opportunities] = useState(DEMO_OPPORTUNITIES);
+  const [monthlyRevenue, setMonthlyRevenue] = useState(0);
+  const [workflowRunning, setWorkflowRunning] = useState(false);
+  const [workflowStep, setWorkflowStep] = useState(0);
+  const [showConfetti, setShowConfetti] = useState(false);
+  const [aiChat, setAiChat] = useState([]);
+  const [selectedGig, setSelectedGig] = useState(null);
+  const [showProposalModal, setShowProposalModal] = useState(false);
+  const [showAddClient, setShowAddClient] = useState(false);
+  const [showAIAssistant, setShowAIAssistant] = useState(false);
+
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const enterDemoMode = () => {
+    setClients(DEMO_CLIENTS);
+    setProjects(DEMO_PROJECTS);
+    setProposals(DEMO_PROPOSALS);
+    setMonthlyRevenue(8400);
+    setDemoMode(true);
+    showToast("Demo loaded — you are now Alex Rivera, $8.4k this month 🔥", "fire");
+  };
+
+  const runWorkflowDemo = async () => {
+    if (workflowRunning) return;
+    setWorkflowRunning(true);
+    setWorkflowStep(0);
+    setPage("dashboard");
+    for (let i = 1; i <= 4; i++) {
+      await new Promise(r => setTimeout(r, 1200));
+      setWorkflowStep(i);
+    }
+    setMonthlyRevenue(prev => prev + 4200);
+    await new Promise(r => setTimeout(r, 600));
+    setShowConfetti(true);
+    showToast("🎉 Workflow complete! +$4,200 added to pipeline", "fire");
+    setTimeout(() => { setShowConfetti(false); setWorkflowRunning(false); setWorkflowStep(0); }, 3000);
+  };
+
+  return (
+    <AppContext.Provider value={{
+      page, setPage, demoMode, sidebarOpen, setSidebarOpen,
+      toast, showToast, clients, setClients, projects, setProjects,
+      proposals, setProposals, opportunities, monthlyRevenue, setMonthlyRevenue,
+      workflowRunning, workflowStep, showConfetti, runWorkflowDemo,
+      enterDemoMode, aiChat, setAiChat, selectedGig, setSelectedGig,
+      showProposalModal, setShowProposalModal, showAddClient, setShowAddClient,
+      showAIAssistant, setShowAIAssistant,
+    }}>
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+// ============================================================
+// UTILITIES / SMALL COMPONENTS
+// ============================================================
+
+function Avatar({ initials, color, size = 36 }) {
+  return (
+    <div style={{ width: size, height: size, borderRadius: "50%", background: color + "22", border: `1.5px solid ${color}55`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: size * 0.33, fontWeight: 600, color, flexShrink: 0, fontFamily: "monospace" }}>
+      {initials}
+    </div>
+  );
+}
+
+function Badge({ label, color = "#6366f1" }) {
+  return <span style={{ background: color + "22", color, border: `1px solid ${color}44`, borderRadius: 6, padding: "2px 8px", fontSize: 11, fontWeight: 600, letterSpacing: "0.03em" }}>{label}</span>;
+}
+
+function DemandDots({ count }) {
+  return (
+    <span style={{ display: "flex", gap: 3, alignItems: "center" }}>
+      {[1,2,3].map(i => <span key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: i <= count ? "#f59e0b" : "#ffffff11" }} />)}
+    </span>
+  );
+}
+
+function GlassCard({ children, style = {}, onClick, hover = false }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: hovered && hover ? "rgba(99,102,241,0.08)" : "rgba(255,255,255,0.03)",
+        border: `1px solid ${hovered && hover ? "rgba(99,102,241,0.3)" : "rgba(255,255,255,0.08)"}`,
+        borderRadius: 14,
+        padding: "18px 20px",
+        transition: "all 0.2s",
+        cursor: onClick ? "pointer" : "default",
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function Pill({ label, active, onClick }) {
+  return (
+    <button onClick={onClick} style={{ background: active ? "rgba(99,102,241,0.2)" : "rgba(255,255,255,0.05)", border: `1px solid ${active ? "rgba(99,102,241,0.5)" : "rgba(255,255,255,0.1)"}`, borderRadius: 20, padding: "5px 14px", fontSize: 12, color: active ? "#a5b4fc" : "#888", cursor: "pointer", transition: "all 0.15s", fontWeight: active ? 600 : 400 }}>
+      {label}
+    </button>
+  );
+}
+
+function ProgressBar({ value, max, color = "#6366f1" }) {
+  return (
+    <div style={{ background: "rgba(255,255,255,0.06)", borderRadius: 99, height: 6, overflow: "hidden" }}>
+      <div style={{ width: `${Math.min(100, (value / max) * 100)}%`, height: "100%", background: `linear-gradient(90deg, ${color}, ${color}bb)`, borderRadius: 99, transition: "width 1s ease" }} />
+    </div>
+  );
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function Confetti() {
+  const colors = ["#6366f1","#10b981","#f59e0b","#ec4899","#3b82f6","#a855f7"];
+  const pieces = Array.from({ length: 60 }, (_, i) => ({
+    id: i, color: colors[i % colors.length],
+    left: Math.random() * 100, delay: Math.random() * 1.5,
+    size: 6 + Math.random() * 8,
+  }));
+  return (
+    <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 9999, overflow: "hidden" }}>
+      <style>{`@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}`}</style>
+      {pieces.map(p => (
+        <div key={p.id} style={{ position: "absolute", left: p.left + "%", top: -20, width: p.size, height: p.size, background: p.color, borderRadius: Math.random() > 0.5 ? "50%" : 2, animation: `fall ${1.5 + Math.random()}s ${p.delay}s linear forwards` }} />
+      ))}
+    </div>
+  );
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function Toast() {
+  const { toast } = useApp();
+  if (!toast) return null;
+  return (
+    <div style={{ position: "fixed", bottom: 28, left: "50%", transform: "translateX(-50%)", background: "#1a1a2e", border: "1px solid rgba(99,102,241,0.4)", borderRadius: 12, padding: "12px 24px", color: "#e0e7ff", fontWeight: 600, fontSize: 14, zIndex: 9998, boxShadow: "0 8px 32px rgba(0,0,0,0.5)", whiteSpace: "nowrap", animation: "fadeUp 0.3s ease" }}>
+      <style>{`@keyframes fadeUp{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}`}</style>
+      {toast.msg}
+    </div>
+  );
+}
+
+// ============================================================
+// WORKFLOW DEMO OVERLAY
+// ============================================================
+function WorkflowOverlay() {
+  const { workflowRunning, workflowStep } = useApp();
+  if (!workflowRunning) return null;
+  const steps = [
+    "Scanning opportunities for highest ROI gig...",
+    "Generating AI-powered winning proposal...",
+    "Creating project + assigning to client...",
+    "Updating Money Dashboard with +$4,200...",
+  ];
+  return (
+    <div style={{ position: "fixed", bottom: 80, right: 24, background: "rgba(10,10,20,0.95)", border: "1px solid rgba(99,102,241,0.4)", borderRadius: 16, padding: "20px 24px", width: 320, zIndex: 9000, backdropFilter: "blur(12px)" }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "#a5b4fc", marginBottom: 12, letterSpacing: "0.05em" }}>WORKFLOW RUNNING</div>
+      {steps.map((s, i) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, opacity: i < workflowStep ? 1 : 0.3, transition: "opacity 0.4s" }}>
+          <div style={{ width: 18, height: 18, borderRadius: "50%", background: i < workflowStep ? "#10b981" : "rgba(255,255,255,0.1)", border: i === workflowStep - 1 ? "2px solid #6366f1" : "none", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, flexShrink: 0 }}>
+            {i < workflowStep ? "✓" : ""}
+          </div>
+          <span style={{ fontSize: 12, color: i < workflowStep ? "#d1fae5" : "#555" }}>{s}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+const NAV = [
+  { id: "dashboard", label: "Dashboard", icon: "◈" },
+  { id: "opportunities", label: "Opportunities", icon: "⚡" },
+  { id: "proposals", label: "Proposals", icon: "✦" },
+  { id: "clients", label: "Clients", icon: "◎" },
+  { id: "projects", label: "Projects", icon: "⊞" },
+  { id: "trends", label: "Trends", icon: "△" },
+  { id: "collabs", label: "Collabs", icon: "⬡" },
+];
+
+function Sidebar() {
+  const { page, setPage, sidebarOpen, setSidebarOpen, demoMode, monthlyRevenue } = useApp();
+  return (
+    <>
+      <div style={{ width: sidebarOpen ? 220 : 64, minHeight: "100vh", background: "rgba(8,8,18,0.98)", borderRight: "1px solid rgba(255,255,255,0.06)", display: "flex", flexDirection: "column", transition: "width 0.2s", flexShrink: 0, position: "relative", zIndex: 100 }}>
+        {/* Logo */}
+        <div style={{ padding: "20px 16px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg,#6366f1,#a855f7)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0 }}>⚡</div>
+            {sidebarOpen && <div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#e0e7ff", letterSpacing: "-0.02em" }}>1PAGENCY</div>
+              <div style={{ fontSize: 10, color: "#6366f1", fontWeight: 600, letterSpacing: "0.08em" }}>STACK</div>
+            </div>}
+          </div>
+        </div>
+
+        {/* User */}
+        {sidebarOpen && demoMode && (
+          <div style={{ padding: "14px 16px", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Avatar initials="AR" color="#6366f1" size={32} />
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#c7d2fe" }}>Alex Rivera</div>
+                <div style={{ fontSize: 10, color: "#10b981", fontWeight: 600 }}>+${monthlyRevenue.toLocaleString()} this month</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Nav */}
+        <nav style={{ flex: 1, padding: "12px 8px" }}>
+          {NAV.map(n => (
+            <button key={n.id} onClick={() => setPage(n.id)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "10px 10px", borderRadius: 9, border: "none", background: page === n.id ? "rgba(99,102,241,0.15)" : "transparent", color: page === n.id ? "#a5b4fc" : "#5a5a7a", cursor: "pointer", marginBottom: 2, transition: "all 0.15s", fontSize: 18 }}>
+              <span style={{ flexShrink: 0, width: 20, textAlign: "center" }}>{n.icon}</span>
+              {sidebarOpen && <span style={{ fontSize: 13, fontWeight: page === n.id ? 600 : 400, letterSpacing: "0.01em" }}>{n.label}</span>}
+            </button>
+          ))}
+        </nav>
+
+        {/* Collapse btn */}
+        <button onClick={() => setSidebarOpen(!sidebarOpen)} style={{ margin: 12, padding: "8px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.06)", background: "transparent", color: "#555", cursor: "pointer", fontSize: 12 }}>
+          {sidebarOpen ? "← Collapse" : "→"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+// ============================================================
+// TOPBAR
+// ============================================================
+function Topbar() {
+  const { demoMode, monthlyRevenue, setShowAIAssistant, showAIAssistant, runWorkflowDemo } = useApp();
+  return (
+    <div style={{ height: 56, borderBottom: "1px solid rgba(255,255,255,0.06)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px", background: "rgba(8,8,18,0.9)", backdropFilter: "blur(8px)", position: "sticky", top: 0, zIndex: 50 }}>
+      <div style={{ fontSize: 13, color: "#888" }}>
+        {demoMode ? <span style={{ color: "#10b981", fontWeight: 600 }}>● LIVE</span> : <span>Not in demo mode</span>}
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        {demoMode && (
+          <div style={{ fontSize: 13, color: "#888" }}>
+            <span style={{ color: "#10b981", fontWeight: 700, fontSize: 15 }}>${monthlyRevenue.toLocaleString()}</span>
+            <span style={{ marginLeft: 6 }}>this month</span>
+          </div>
+        )}
+        <button onClick={runWorkflowDemo} style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: 8, padding: "7px 14px", color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer", letterSpacing: "0.02em" }}>
+          ▶ Run Workflow Demo
+        </button>
+        <button onClick={() => setShowAIAssistant(!showAIAssistant)} style={{ background: showAIAssistant ? "rgba(99,102,241,0.2)" : "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "7px 12px", color: "#a5b4fc", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+          ✦ AI
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// LANDING PAGE
+// ============================================================
+function LandingPage() {
+  const { enterDemoMode, setPage } = useApp();
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", textAlign: "center" }}>
+      <div style={{ maxWidth: 600 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.15em", color: "#6366f1", marginBottom: 20, padding: "6px 16px", background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)", borderRadius: 99, display: "inline-block" }}>
+          THE OPERATING SYSTEM FOR SOLO OPERATORS
+        </div>
+        <h1 style={{ fontSize: "clamp(36px,6vw,64px)", fontWeight: 900, lineHeight: 1.05, color: "#f0f0ff", margin: "0 0 16px", letterSpacing: "-0.03em" }}>
+          One Person.<br />
+          <span style={{ background: "linear-gradient(135deg,#6366f1,#a855f7,#ec4899)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Full Agency.</span>
+        </h1>
+        <p style={{ fontSize: 18, color: "#888", lineHeight: 1.6, marginBottom: 32 }}>
+          Find work. Win clients. Deliver projects. Use AI to do it all — faster than any agency team.
+        </p>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+          <button onClick={enterDemoMode} style={{ background: "linear-gradient(135deg,#6366f1,#a855f7)", border: "none", borderRadius: 12, padding: "16px 32px", color: "#fff", fontSize: 16, fontWeight: 800, cursor: "pointer", letterSpacing: "-0.01em" }}>
+            🚀 Enter Smart Demo Mode
+          </button>
+          <button onClick={() => setPage("dashboard")} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 12, padding: "16px 32px", color: "#ccc", fontSize: 16, fontWeight: 600, cursor: "pointer" }}>
+            Explore App →
+          </button>
+        </div>
+        <div style={{ marginTop: 48, display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 16 }}>
+          {[["Find Work", "AI-matched opportunities daily"], ["Win Deals", "1-click proposal generator"], ["Scale Solo", "Run like a 10-person agency"]].map(([t, d]) => (
+            <div key={t} style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 12, padding: "16px" }}>
+              <div style={{ fontWeight: 700, color: "#c7d2fe", marginBottom: 4 }}>{t}</div>
+              <div style={{ fontSize: 12, color: "#666" }}>{d}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function Dashboard() {
+  const { demoMode, enterDemoMode, clients, projects, proposals, monthlyRevenue, opportunities } = useApp();
+  const pipelineValue = proposals.reduce((s, p) => s + p.value, 0);
+  const wonProposals = proposals.filter(p => p.status === "won").length;
+  const winRate = proposals.length > 0 ? Math.round((wonProposals / proposals.length) * 100) : 0;
+  const todayScore = monthlyRevenue + Math.round(pipelineValue * 0.3);
+
+  const actions = [
+    { icon: "⚡", color: "#f59e0b", title: "Apply to $4,200 AI Automation gig", sub: "97% match score • Low competition • Toptal", cta: "Apply Now" },
+    { icon: "📩", color: "#6366f1", title: "Follow up with Priya Nair", sub: "Last contact: Today • $2,400 project pending scope", cta: "Send Message" },
+    { icon: "🔥", color: "#ec4899", title: "Trending: AI Agent Workflows +340%", sub: "n8n automations — avg $4,200/project, Low competition", cta: "Explore" },
+    { icon: "🤝", color: "#10b981", title: "Team up: $12k project needs No-Code Dev", sub: "FlowStack expansion — 40% rev share offer", cta: "View Deal" },
+  ];
+
+  const revenueData = [3200, 4100, 3800, 5200, 4900, 6100, 7200, 8400];
+
+  return (
+    <div style={{ padding: "28px 28px", maxWidth: 1100 }}>
+      {!demoMode && (
+        <GlassCard style={{ marginBottom: 24, background: "rgba(99,102,241,0.06)", border: "1px solid rgba(99,102,241,0.2)" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <div style={{ fontWeight: 700, color: "#a5b4fc", marginBottom: 4 }}>Start with Smart Demo Mode</div>
+              <div style={{ fontSize: 13, color: "#666" }}>Load real-looking data and see the full agency stack in action</div>
+            </div>
+            <button onClick={enterDemoMode} style={{ background: "linear-gradient(135deg,#6366f1,#a855f7)", border: "none", borderRadius: 10, padding: "10px 20px", color: "#fff", fontWeight: 700, cursor: "pointer", fontSize: 14 }}>
+              🚀 Enter Demo Mode
+            </button>
+          </div>
+        </GlassCard>
+      )}
+
+      {/* Hero */}
+      <div style={{ marginBottom: 28 }}>
+        <div style={{ fontSize: 13, color: "#666", marginBottom: 8, letterSpacing: "0.05em" }}>TODAY'S MONEY SCORE</div>
+        <div style={{ fontSize: "clamp(42px,7vw,72px)", fontWeight: 900, color: "#f0f0ff", letterSpacing: "-0.04em", lineHeight: 1 }}>
+          ${todayScore.toLocaleString()}
+        </div>
+        <div style={{ fontSize: 14, color: "#10b981", marginTop: 8, fontWeight: 600 }}>
+          ↑ {demoMode ? "+$1,200 vs last week" : "Start demo mode to track real progress"}
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 14, marginBottom: 28 }}>
+        {[
+          { label: "Active Clients", value: clients.length, color: "#6366f1" },
+          { label: "Pipeline Value", value: "$" + pipelineValue.toLocaleString(), color: "#10b981" },
+          { label: "Win Rate", value: winRate + "%", color: "#f59e0b" },
+          { label: "Monthly Goal", value: monthlyRevenue + "/" + "10k", color: "#ec4899", progress: monthlyRevenue, max: 10000 },
+        ].map(s => (
+          <GlassCard key={s.label}>
+            <div style={{ fontSize: 11, color: "#666", marginBottom: 8, letterSpacing: "0.06em", fontWeight: 600 }}>{s.label.toUpperCase()}</div>
+            <div style={{ fontSize: 26, fontWeight: 800, color: s.color, marginBottom: s.progress ? 10 : 0 }}>{s.value}</div>
+            {s.progress !== undefined && <ProgressBar value={s.progress} max={s.max} color={s.color} />}
+          </GlassCard>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        {/* Action Feed */}
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 14 }}>DAILY ACTION FEED</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {actions.map((a, i) => (
+              <GlassCard key={i} hover style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+                <div style={{ fontSize: 22, lineHeight: 1 }}>{a.icon}</div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "#e0e7ff", marginBottom: 4 }}>{a.title}</div>
+                  <div style={{ fontSize: 11, color: "#666" }}>{a.sub}</div>
+                </div>
+                <button style={{ background: a.color + "22", border: `1px solid ${a.color}44`, color: a.color, borderRadius: 7, padding: "5px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>{a.cta}</button>
+              </GlassCard>
+            ))}
+          </div>
+        </div>
+
+        {/* Revenue Sparkline + Recent */}
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 14 }}>REVENUE TREND</div>
+          <GlassCard style={{ marginBottom: 16 }}>
+            <MiniSparkline data={revenueData} />
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12 }}>
+              <div style={{ fontSize: 12, color: "#666" }}>8 months</div>
+              <div style={{ fontSize: 12, color: "#10b981", fontWeight: 700 }}>+162% growth</div>
+            </div>
+          </GlassCard>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 14 }}>RECENT ACTIVITY</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {[
+              { text: "Proposal sent to Priya Nair", time: "2h ago", color: "#6366f1" },
+              { text: "FlowStack project moved to Review", time: "5h ago", color: "#10b981" },
+              { text: "New $4.2k AI gig matched", time: "Today", color: "#f59e0b" },
+            ].map((a, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 14px", background: "rgba(255,255,255,0.02)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 9 }}>
+                <div style={{ width: 6, height: 6, borderRadius: "50%", background: a.color, flexShrink: 0 }} />
+                <span style={{ fontSize: 12, color: "#aaa", flex: 1 }}>{a.text}</span>
+                <span style={{ fontSize: 11, color: "#555" }}>{a.time}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MiniSparkline({ data }) {
+  const w = 100, h = 50;
+  const min = Math.min(...data), max = Math.max(...data);
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - ((v - min) / (max - min)) * h * 0.8 - h * 0.1;
+    return `${x},${y}`;
+  }).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: 60 }}>
+      <defs>
+        <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#6366f1" stopOpacity="0.3" />
+          <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polyline points={pts} fill="none" stroke="#6366f1" strokeWidth="1.5" />
+      <polygon points={`0,${h} ${pts} ${w},${h}`} fill="url(#sg)" />
+    </svg>
+  );
+}
+
+// ============================================================
+// OPPORTUNITIES
+// ============================================================
+function Opportunities() {
+  const { opportunities, setSelectedGig, setShowProposalModal, setPage } = useApp();
+  const [filter, setFilter] = useState("All");
+  const cats = ["All", "AI Automation", "Design", "Development", "Copywriting", "Video"];
+  const filtered = filter === "All" ? opportunities : opportunities.filter(o => o.category === filter);
+
+  return (
+    <div style={{ padding: "28px 28px", maxWidth: 1100 }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0ff", marginBottom: 6 }}>Opportunity Engine ⚡</div>
+        <div style={{ fontSize: 14, color: "#666" }}>AI-curated gigs matched to your skills. Updated daily.</div>
+      </div>
+
+      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
+        {cats.map(c => <Pill key={c} label={c} active={filter === c} onClick={() => setFilter(c)} />)}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: 16 }}>
+        {filtered.map(gig => (
+          <GlassCard key={gig.id} hover onClick={() => {}}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#e0e7ff", marginBottom: 4, lineHeight: 1.3 }}>{gig.title}</div>
+                <div style={{ fontSize: 12, color: "#666" }}>{gig.client} · {gig.platform}</div>
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 900, color: "#10b981", marginLeft: 12, whiteSpace: "nowrap" }}>{gig.budget}</div>
+            </div>
+
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 14 }}>
+              {gig.tags.map(t => <Badge key={t} label={t} color="#6366f1" />)}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 14 }}>
+              <div style={{ textAlign: "center", background: "rgba(255,255,255,0.03)", borderRadius: 8, padding: "8px 4px" }}>
+                <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>DEMAND</div>
+                <DemandDots count={gig.demand} />
+              </div>
+              <div style={{ textAlign: "center", background: "rgba(255,255,255,0.03)", borderRadius: 8, padding: "8px 4px" }}>
+                <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>COMPETITION</div>
+                <div style={{ fontSize: 11, fontWeight: 600, color: gig.competition === "Low" ? "#10b981" : "#f59e0b" }}>{gig.competition}</div>
+              </div>
+              <div style={{ textAlign: "center", background: "rgba(255,255,255,0.03)", borderRadius: 8, padding: "8px 4px" }}>
+                <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>MATCH</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#a5b4fc" }}>{gig.match}%</div>
+              </div>
+            </div>
+
+            <button onClick={() => { setSelectedGig(gig); setShowProposalModal(true); setPage("proposals"); }}
+              style={{ width: "100%", background: "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: 9, padding: "10px", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+              1-Click Apply ✦
+            </button>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// PROPOSAL GENERATOR
+// ============================================================
+function ProposalGenerator({ prefill }) {
+  const { proposals, setProposals, showToast } = useApp();
+  const [brief, setBrief] = useState(prefill ? `Title: ${prefill.title}\nClient: ${prefill.client}\nBudget: ${prefill.budget}\n\nGenerate a winning proposal for this opportunity.` : "");
+  const [tone, setTone] = useState("confident");
+  const [length, setLength] = useState("medium");
+  const [includePricing, setIncludePricing] = useState(true);
+  const [output, setOutput] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const TEMPLATES = {
+    confident: (brief) => `Hey — I've been doing exactly this kind of work for the past two years, and I'll be direct: I can deliver this faster and better than most agencies you'll talk to, at a fraction of the cost.
+
+Here's what I'd do for you:
+
+→ Phase 1 (Days 1–3): Deep-dive into your current setup, map exactly what needs to change, and send you a one-page action plan before I touch a single thing.
+
+→ Phase 2 (Days 4–8): Execution. I work fast, communicate daily, and flag blockers before they become problems.
+
+→ Phase 3 (Days 9–10): Handoff, documentation, and a 30-day support window so nothing breaks after I'm done.
+
+${includePricing ? "Investment: " + (prefill ? prefill.budget : "$3,500") + " flat. No surprises." : ""}
+
+I've attached two relevant case studies. If this sounds like the right fit, I can start Monday.
+
+— Alex Rivera`,
+    friendly: (brief) => `Hi there! I'd love to help with this project — it's exactly in my wheelhouse.
+
+I've worked on similar projects and here's how I'd approach yours:
+
+1. We kick off with a quick 30-min discovery call to make sure I understand your goals beyond the brief
+2. I build a clear plan and timeline (usually within 24 hours)
+3. We work in sprints with check-ins so you're always in the loop
+4. Clean handoff with documentation you'll actually use
+
+${includePricing ? "I'd price this at " + (prefill ? prefill.budget : "$3,200") + " — which includes revisions and a 30-day support window." : ""}
+
+Happy to hop on a quick call this week. Looking forward to hearing from you!`,
+  };
+
+  const generate = async () => {
+    if (!brief.trim()) return;
+    setGenerating(true);
+    setOutput("");
+    // Real API call would go here: POST /v1/messages with brief as user message
+    await new Promise(r => setTimeout(r, 1800));
+    const result = TEMPLATES[tone] ? TEMPLATES[tone](brief) : TEMPLATES.confident(brief);
+    // Simulate streaming
+    for (let i = 0; i < result.length; i += 8) {
+      setOutput(result.slice(0, i + 8));
+      await new Promise(r => setTimeout(r, 12));
+    }
+    setOutput(result);
+    setGenerating(false);
+  };
+
+  const save = () => {
+    if (!output) return;
+    const p = { id: Date.now(), title: prefill ? prefill.title : "New Proposal", client: prefill ? prefill.client : "Unknown", status: "draft", value: prefill ? parseInt(prefill.budget.replace(/\D/g, "")) : 0, date: new Date().toLocaleDateString("en-US",{month:"short",day:"numeric"}), content: output };
+    setProposals(prev => [p, ...prev]);
+    showToast("Proposal saved as draft ✓");
+  };
+
+  const copy = () => {
+    navigator.clipboard?.writeText(output);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div style={{ padding: "28px 28px", maxWidth: 900 }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0ff", marginBottom: 6 }}>AI Proposal Generator ✦</div>
+        <div style={{ fontSize: 14, color: "#666" }}>Paste any job brief. Get a winning pitch in seconds.</div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 10 }}>JOB BRIEF</div>
+          <textarea value={brief} onChange={e => setBrief(e.target.value)} placeholder="Paste the job description or client brief here..." style={{ width: "100%", minHeight: 180, background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 10, padding: 14, color: "#e0e7ff", fontSize: 13, resize: "vertical", outline: "none", fontFamily: "inherit", boxSizing: "border-box" }} />
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 12 }}>
+            <div>
+              <div style={{ fontSize: 11, color: "#666", marginBottom: 6 }}>TONE</div>
+              <div style={{ display: "flex", gap: 6 }}>
+                {["confident","friendly"].map(t => <Pill key={t} label={t} active={tone === t} onClick={() => setTone(t)} />)}
+              </div>
+            </div>
+            <div>
+              <div style={{ fontSize: 11, color: "#666", marginBottom: 6 }}>LENGTH</div>
+              <div style={{ display: "flex", gap: 6 }}>
+                {["short","medium"].map(l => <Pill key={l} label={l} active={length === l} onClick={() => setLength(l)} />)}
+              </div>
+            </div>
+          </div>
+
+          <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, cursor: "pointer" }}>
+            <input type="checkbox" checked={includePricing} onChange={e => setIncludePricing(e.target.checked)} />
+            <span style={{ fontSize: 12, color: "#888" }}>Include pricing in proposal</span>
+          </label>
+
+          <button onClick={generate} disabled={generating || !brief.trim()} style={{ width: "100%", marginTop: 16, background: generating ? "rgba(99,102,241,0.3)" : "linear-gradient(135deg,#6366f1,#a855f7)", border: "none", borderRadius: 10, padding: "13px", color: "#fff", fontWeight: 800, fontSize: 14, cursor: generating ? "not-allowed" : "pointer", letterSpacing: "0.01em" }}>
+            {generating ? "✦ Generating..." : "✦ Generate Winning Proposal"}
+          </button>
+        </div>
+
+        <div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 10 }}>PROPOSAL OUTPUT</div>
+          <div style={{ background: "rgba(255,255,255,0.03)", border: `1px solid rgba(255,255,255,${output ? "0.12" : "0.06"})`, borderRadius: 10, padding: 16, minHeight: 240, fontSize: 13, color: "#d1d5db", lineHeight: 1.7, whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
+            {output || <span style={{ color: "#444" }}>Your proposal will appear here...</span>}
+          </div>
+          {output && (
+            <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <button onClick={copy} style={{ flex: 1, background: "rgba(16,185,129,0.15)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: 8, padding: "9px", color: "#10b981", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+                {copied ? "✓ Copied!" : "Copy"}
+              </button>
+              <button onClick={save} style={{ flex: 1, background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: 8, padding: "9px", color: "#a5b4fc", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+                Save Draft
+              </button>
+              <button style={{ flex: 1, background: "rgba(236,72,153,0.15)", border: "1px solid rgba(236,72,153,0.3)", borderRadius: 8, padding: "9px", color: "#f472b6", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+                Send Email
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Saved Proposals */}
+      <div style={{ marginTop: 40 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 16 }}>SAVED PROPOSALS</div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {proposals.length === 0 && <div style={{ color: "#555", fontSize: 13 }}>No proposals yet. Generate your first one above.</div>}
+          {proposals.map(p => (
+            <GlassCard key={p.id} hover style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#e0e7ff" }}>{p.title}</div>
+                <div style={{ fontSize: 12, color: "#666" }}>{p.client} · {p.date}</div>
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#10b981" }}>${p.value.toLocaleString()}</div>
+              <Badge label={p.status} color={p.status === "won" ? "#10b981" : p.status === "sent" ? "#6366f1" : "#888"} />
+            </GlassCard>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// CLIENTS
+// ============================================================
+function Clients() {
+  const { clients, setClients, showToast, setShowAddClient } = useApp();
+  const [newClient, setNewClient] = useState({ name: "", company: "", email: "" });
+  const [adding, setAdding] = useState(false);
+
+  const addClient = () => {
+    if (!newClient.name) return;
+    const colors = ["#6366f1","#10b981","#f59e0b","#ec4899","#3b82f6"];
+    const c = { ...newClient, id: Date.now(), revenue: 0, projects: 0, lastContact: "Just now", status: "active", avatar: newClient.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase(), color: colors[Math.floor(Math.random()*colors.length)] };
+    setClients(prev => [c, ...prev]);
+    setNewClient({ name: "", company: "", email: "" });
+    setAdding(false);
+    showToast("Client added ✓");
+  };
+
+  return (
+    <div style={{ padding: "28px 28px", maxWidth: 900 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
+        <div>
+          <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0ff", marginBottom: 6 }}>Clients ◎</div>
+          <div style={{ fontSize: 14, color: "#666" }}>{clients.length} active client{clients.length !== 1 ? "s" : ""}</div>
+        </div>
+        <button onClick={() => setAdding(!adding)} style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: 9, padding: "9px 18px", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+          + Add Client
+        </button>
+      </div>
+
+      {adding && (
+        <GlassCard style={{ marginBottom: 20, border: "1px solid rgba(99,102,241,0.3)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: 10, alignItems: "flex-end" }}>
+            {[["Name","name"],["Company","company"],["Email","email"]].map(([label, field]) => (
+              <div key={field}>
+                <div style={{ fontSize: 11, color: "#666", marginBottom: 6 }}>{label.toUpperCase()}</div>
+                <input value={newClient[field]} onChange={e => setNewClient({...newClient,[field]:e.target.value})} placeholder={label} style={{ width: "100%", background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "9px 12px", color: "#e0e7ff", fontSize: 13, outline: "none", boxSizing: "border-box" }} />
+              </div>
+            ))}
+            <button onClick={addClient} style={{ background: "#10b981", border: "none", borderRadius: 8, padding: "9px 16px", color: "#fff", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Save</button>
+          </div>
+        </GlassCard>
+      )}
+
+      {clients.length === 0 && <div style={{ color: "#555", fontSize: 14, textAlign: "center", padding: "60px 0" }}>No clients yet. Add your first client or enter demo mode.</div>}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {clients.map(c => (
+          <GlassCard key={c.id} hover style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <Avatar initials={c.avatar} color={c.color} size={44} />
+            <div style={{ flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                <span style={{ fontWeight: 700, color: "#e0e7ff", fontSize: 14 }}>{c.name}</span>
+                {c.status === "hot" && <Badge label="HOT 🔥" color="#f59e0b" />}
+              </div>
+              <div style={{ fontSize: 12, color: "#666" }}>{c.company} · {c.email}</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontWeight: 800, color: "#10b981", fontSize: 15 }}>${c.revenue.toLocaleString()}</div>
+              <div style={{ fontSize: 11, color: "#555" }}>total revenue</div>
+            </div>
+            <div style={{ textAlign: "right" }}>
+              <div style={{ fontWeight: 700, color: "#a5b4fc", fontSize: 14 }}>{c.projects}</div>
+              <div style={{ fontSize: 11, color: "#555" }}>projects</div>
+            </div>
+            <div style={{ fontSize: 12, color: "#555", minWidth: 80, textAlign: "right" }}>{c.lastContact}</div>
+            <button onClick={() => setClients(prev => prev.filter(cl => cl.id !== c.id))} style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.2)", borderRadius: 7, padding: "6px 10px", color: "#ef4444", fontSize: 11, cursor: "pointer" }}>✕</button>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// PROJECTS / KANBAN
+// ============================================================
+function Projects() {
+  const { projects, setProjects, showToast } = useApp();
+  const cols = ["todo", "in-progress", "review", "done"];
+  const colLabels = { todo: "To Do", "in-progress": "In Progress", review: "Review", done: "Done" };
+  const colColors = { todo: "#888", "in-progress": "#6366f1", review: "#f59e0b", done: "#10b981" };
+
+  const moveProject = (id, status) => {
+    setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+    if (status === "done") {
+      showToast("Project completed! Generate invoice? Look for next gig? 🎉");
+    }
+  };
+
+  const toggleTask = (projId, taskId) => {
+    setProjects(prev => prev.map(p => p.id === projId ? { ...p, tasks: p.tasks.map(t => t.id === taskId ? { ...t, done: !t.done } : t) } : p));
+  };
+
+  return (
+    <div style={{ padding: "28px 28px" }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0ff", marginBottom: 6 }}>Projects & Tasks ⊞</div>
+        <div style={{ fontSize: 14, color: "#666" }}>Drag and track your active work</div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 16, minWidth: 0 }}>
+        {cols.map(col => (
+          <div key={col}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+              <div style={{ width: 8, height: 8, borderRadius: "50%", background: colColors[col] }} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#888", letterSpacing: "0.08em" }}>{colLabels[col].toUpperCase()}</span>
+              <span style={{ marginLeft: "auto", fontSize: 11, color: "#555" }}>{projects.filter(p => p.status === col).length}</span>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {projects.filter(p => p.status === col).map(proj => {
+                const done = proj.tasks.filter(t => t.done).length;
+                return (
+                  <GlassCard key={proj.id} style={{ padding: "14px 16px" }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#e0e7ff", marginBottom: 4, lineHeight: 1.3 }}>{proj.title}</div>
+                    <div style={{ fontSize: 11, color: "#666", marginBottom: 10 }}>{proj.client} · Due {proj.dueDate}</div>
+                    <div style={{ marginBottom: 10 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+                        <span style={{ fontSize: 10, color: "#555" }}>Tasks</span>
+                        <span style={{ fontSize: 10, color: "#888" }}>{done}/{proj.tasks.length}</span>
+                      </div>
+                      <ProgressBar value={done} max={proj.tasks.length} color={colColors[col]} />
+                    </div>
+                    <div style={{ marginBottom: 12 }}>
+                      {proj.tasks.map(t => (
+                        <div key={t.id} onClick={() => toggleTask(proj.id, t.id)} style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 4, cursor: "pointer" }}>
+                          <div style={{ width: 14, height: 14, borderRadius: 4, border: `1.5px solid ${t.done ? "#10b981" : "#444"}`, background: t.done ? "#10b981" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, color: "#fff", flexShrink: 0 }}>{t.done ? "✓" : ""}</div>
+                          <span style={{ fontSize: 11, color: t.done ? "#555" : "#aaa", textDecoration: t.done ? "line-through" : "none" }}>{t.text}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      {cols.filter(c => c !== col).slice(0,2).map(c => (
+                        <button key={c} onClick={() => moveProject(proj.id, c)} style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 6, padding: "5px 4px", color: "#666", fontSize: 10, cursor: "pointer" }}>
+                          → {colLabels[c]}
+                        </button>
+                      ))}
+                    </div>
+                  </GlassCard>
+                );
+              })}
+              {projects.filter(p => p.status === col).length === 0 && (
+                <div style={{ padding: "20px", border: "1px dashed rgba(255,255,255,0.06)", borderRadius: 10, textAlign: "center", color: "#333", fontSize: 12 }}>Empty</div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// TRENDS
+// ============================================================
+function Trends() {
+  return (
+    <div style={{ padding: "28px 28px", maxWidth: 900 }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0ff", marginBottom: 6 }}>Trend Intelligence △</div>
+        <div style={{ fontSize: 14, color: "#666" }}>What's exploding right now. Stay ahead of the market.</div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(280px,1fr))", gap: 16 }}>
+        {TRENDS.map((t, i) => (
+          <GlassCard key={i} hover style={{ position: "relative", overflow: "hidden" }}>
+            {t.hot && (
+              <div style={{ position: "absolute", top: 12, right: 14, fontSize: 11, fontWeight: 700, color: "#f59e0b", background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 99, padding: "2px 8px" }}>HOT 🔥</div>
+            )}
+            <div style={{ fontSize: 14, fontWeight: 700, color: "#e0e7ff", marginBottom: 8, paddingRight: 60 }}>{t.niche}</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <div style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.15)", borderRadius: 8, padding: "8px 10px" }}>
+                <div style={{ fontSize: 10, color: "#555", marginBottom: 3 }}>DEMAND GROWTH</div>
+                <div style={{ fontSize: 18, fontWeight: 900, color: "#10b981" }}>{t.growth}</div>
+              </div>
+              <div style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.15)", borderRadius: 8, padding: "8px 10px" }}>
+                <div style={{ fontSize: 10, color: "#555", marginBottom: 3 }}>AVG VALUE</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#a5b4fc" }}>{t.avgValue}</div>
+              </div>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 12 }}>
+              <span style={{ fontSize: 11, color: "#666" }}>Competition: <span style={{ color: t.competition === "Low" ? "#10b981" : "#f59e0b", fontWeight: 700 }}>{t.competition}</span></span>
+              <button style={{ background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.25)", borderRadius: 7, padding: "5px 12px", color: "#a5b4fc", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Explore →</button>
+            </div>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// COLLABS
+// ============================================================
+function Collabs() {
+  const { showToast } = useApp();
+  return (
+    <div style={{ padding: "28px 28px", maxWidth: 900 }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ fontSize: 22, fontWeight: 800, color: "#f0f0ff", marginBottom: 6 }}>Collaboration Hub ⬡</div>
+        <div style={{ fontSize: 14, color: "#666" }}>Team up with other solo operators. Win bigger projects together.</div>
+      </div>
+
+      <GlassCard style={{ marginBottom: 24, background: "rgba(16,185,129,0.05)", border: "1px solid rgba(16,185,129,0.2)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: "#6ee7b7", marginBottom: 4 }}>🎯 Active Opportunity: $12k FlowStack Expansion</div>
+            <div style={{ fontSize: 13, color: "#666" }}>Need a No-Code Dev for 40% rev share. 3-week project. Apply by Apr 22.</div>
+          </div>
+          <button onClick={() => showToast("Request sent! Jordan Kim will be notified ✓")} style={{ marginLeft: "auto", background: "linear-gradient(135deg,#10b981,#059669)", border: "none", borderRadius: 9, padding: "10px 20px", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", whiteSpace: "nowrap" }}>
+            Team Up →
+          </button>
+        </div>
+      </GlassCard>
+
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#6366f1", letterSpacing: "0.1em", marginBottom: 16 }}>FIND SOLO PARTNERS</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 14 }}>
+        {COLLABORATORS.map(c => (
+          <GlassCard key={c.id} hover>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+              <Avatar initials={c.avatar} color={c.color} size={44} />
+              <div>
+                <div style={{ fontWeight: 700, color: "#e0e7ff", fontSize: 14 }}>{c.name}</div>
+                <div style={{ fontSize: 12, color: "#666" }}>{c.skill} · {c.rate}</div>
+              </div>
+            </div>
+            <div style={{ fontSize: 12, color: "#888", marginBottom: 12, lineHeight: 1.5 }}>{c.bio}</div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <span style={{ fontSize: 11, color: "#555" }}>{c.projects} projects completed</span>
+              <Badge label={c.availability} color={c.availability === "Available now" ? "#10b981" : "#f59e0b"} />
+            </div>
+            <button onClick={() => showToast(`Message sent to ${c.name} ✓`)} style={{ width: "100%", background: "rgba(99,102,241,0.1)", border: "1px solid rgba(99,102,241,0.25)", borderRadius: 8, padding: "8px", color: "#a5b4fc", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+              Connect ✦
+            </button>
+          </GlassCard>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// AI ASSISTANT PANEL
+// ============================================================
+function AIAssistant() {
+  const { aiChat, setAiChat } = useApp();
+  const [input, setInput] = useState("");
+  const [typing, setTyping] = useState(false);
+  const chatRef = useRef();
+
+  const RESPONSES = {
+    default: "Based on your current pipeline, I'd prioritize: 1) Apply to the $4.2k AI Automation gig — 97% match, Low competition. 2) Follow up with Priya Nair before end of day. 3) Move FlowStack to Done and invoice Marcus Webb (+$2,800). Total potential: $7,000 in the next 5 days.",
+    "what should i do today": "Your top 3 money moves for today:\n\n1. 🎯 Apply to the Toptal AI Automation gig — it's been live 6 hours, Low competition, 97% match.\n\n2. 💬 Send Priya Nair a quick follow-up — she opened your last email twice but hasn't replied.\n\n3. ✅ Complete the FlowStack project and send the invoice. That's $2,800 you can collect today.",
+    "how do i get more clients": "Best channels for your profile right now:\n\n→ LinkedIn: Post one insight about AI automation daily. Your niche (AI + No-Code) is trending +340%.\n\n→ Toptal: Apply to 2 AI gigs/day. Your win rate will hit 40%+ with a strong proposal.\n\n→ Referrals: Follow up with Marcus Webb after delivery — ask for 1 intro.",
+    "pipeline": "Current pipeline summary:\n\n→ Won: $2,900 (FlowStack)\n→ Sent: $4,200 (AI Automation — awaiting response)\n→ Draft: $6,800 (FinTech Brand)\n→ Total: $13,900 in pipeline\n\nExpected to close this month: ~$7,100 at 51% close rate.",
+  };
+
+  const send = async () => {
+    if (!input.trim()) return;
+    const msg = input.trim();
+    setInput("");
+    setAiChat(prev => [...prev, { role: "user", text: msg }]);
+    setTyping(true);
+    await new Promise(r => setTimeout(r, 1200));
+    const key = Object.keys(RESPONSES).find(k => msg.toLowerCase().includes(k)) || "default";
+    const response = RESPONSES[key];
+    setAiChat(prev => [...prev, { role: "ai", text: response }]);
+    setTyping(false);
+    setTimeout(() => { if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight; }, 100);
+  };
+
+  return (
+    <div style={{ width: 340, borderLeft: "1px solid rgba(255,255,255,0.07)", background: "rgba(8,8,18,0.98)", display: "flex", flexDirection: "column", position: "fixed", right: 0, top: 56, bottom: 0, zIndex: 200 }}>
+      <div style={{ padding: "16px 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "#a5b4fc" }}>✦ AI Assistant</div>
+        <div style={{ fontSize: 11, color: "#555", marginTop: 3 }}>Ask anything. Start with "What should I do today?"</div>
+      </div>
+
+      <div ref={chatRef} style={{ flex: 1, overflowY: "auto", padding: "16px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
+        {aiChat.length === 0 && (
+          <div>
+            <div style={{ fontSize: 12, color: "#555", marginBottom: 10 }}>Quick prompts:</div>
+            {["What should I do today?","Show my pipeline","How do I get more clients?"].map(p => (
+              <button key={p} onClick={() => { setInput(p); }} style={{ display: "block", width: "100%", textAlign: "left", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 8, padding: "9px 12px", color: "#888", fontSize: 12, cursor: "pointer", marginBottom: 6 }}>
+                {p}
+              </button>
+            ))}
+          </div>
+        )}
+        {aiChat.map((m, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
+            <div style={{ maxWidth: "85%", background: m.role === "user" ? "rgba(99,102,241,0.2)" : "rgba(255,255,255,0.04)", border: `1px solid ${m.role === "user" ? "rgba(99,102,241,0.3)" : "rgba(255,255,255,0.07)"}`, borderRadius: 10, padding: "10px 12px", fontSize: 12, color: m.role === "user" ? "#c7d2fe" : "#d1d5db", lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+              {m.text}
+            </div>
+          </div>
+        ))}
+        {typing && <div style={{ fontSize: 12, color: "#555" }}>✦ Thinking...</div>}
+      </div>
+
+      <div style={{ padding: "12px 16px", borderTop: "1px solid rgba(255,255,255,0.06)", display: "flex", gap: 8 }}>
+        <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === "Enter" && send()} placeholder="Ask anything..." style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "9px 12px", color: "#e0e7ff", fontSize: 12, outline: "none" }} />
+        <button onClick={send} style={{ background: "linear-gradient(135deg,#6366f1,#8b5cf6)", border: "none", borderRadius: 8, padding: "9px 14px", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>→</button>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// MAIN APP
+// ============================================================
+function AppContent() {
+  const { page, demoMode, showConfetti, showAIAssistant, setShowProposalModal, showProposalModal, selectedGig } = useApp();
+
+  const renderPage = () => {
+    if (!demoMode && page === "dashboard") return <div style={{ flex: 1 }}><LandingPage /></div>;
+    switch (page) {
+      case "dashboard": return <Dashboard />;
+      case "opportunities": return <Opportunities />;
+      case "proposals": return <ProposalGenerator prefill={showProposalModal ? selectedGig : null} />;
+      case "clients": return <Clients />;
+      case "projects": return <Projects />;
+      case "trends": return <Trends />;
+      case "collabs": return <Collabs />;
+      default: return <Dashboard />;
+    }
+  };
+
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "#080812", color: "#f0f0ff", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
+        * { box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(99,102,241,0.3); border-radius: 99px; }
+        input::placeholder { color: #444; }
+        textarea::placeholder { color: #444; }
+      `}</style>
+
+      <Sidebar />
+
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", minWidth: 0, marginRight: showAIAssistant ? 340 : 0, transition: "margin-right 0.2s" }}>
+        <Topbar />
+        <div style={{ flex: 1, overflowY: "auto" }}>
+          {renderPage()}
+        </div>
+      </div>
+
+      {showAIAssistant && <AIAssistant />}
+      {showConfetti && <Confetti />}
+      <WorkflowOverlay />
+      <Toast />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
+  );
+}
